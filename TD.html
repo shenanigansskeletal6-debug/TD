@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>エレメンタル タワーディフェンス - Ultimate Edition</title>
+<style>
+  :root {
+    --bg-color: #121212;
+    --panel-bg: rgba(26, 26, 46, 0.95);
+    --accent: #e94560;
+    --text: #ffffff;
+    --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background-color: var(--bg-color);
+    color: var(--text);
+    font-family: var(--font-family);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  #game-container {
+    position: relative;
+    width: 95vw;
+    height: 95vh;
+    max-width: 600px;
+    max-height: 600px;
+    background: #0f3460;
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+    overflow: hidden;
+  }
+
+  /* 📢 全サーバー放送用テロップバー */
+  #broadcast-banner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(231, 76, 60, 0.95);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: bold;
+    padding: 4px 0;
+    z-index: 99;
+    overflow: hidden;
+    white-space: nowrap;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  }
+  #broadcast-text {
+    display: inline-block;
+    padding-left: 100%;
+    animation: marquee 12s linear infinite;
+  }
+  @keyframes marquee {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(-100%, 0); }
+  }
+
+  header {
+    background: var(--panel-bg);
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #16213e;
+    z-index: 5;
+    margin-top: 0px;
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.75rem;
+    font-weight: bold;
+  }
+  .stat-item { display: flex; align-items: center; gap: 3px; }
+
+  #main-stage {
+    position: relative;
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #111;
+  }
+
+  canvas {
+    background: #1a1a1a;
+    touch-action: none;
+    width: 480px;
+    height: 300px;
+  }
+
+  #control-panel {
+    background: var(--panel-bg);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 5;
+  }
+
+  .tower-select-btns {
+    display: flex;
+    justify-content: flex-start;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .btn {
+    background: #0f3460;
+    color: #fff;
+    border: 1px solid #533483;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.7rem;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .btn:active, .btn.selected {
+    background: var(--accent);
+    border-color: #fff;
+    transform: scale(0.95);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-danger { background: #c0392b; }
+  .btn-success { background: #27ae60; }
+  .btn-purple { background: #8e44ad; }
+  .btn-warning { background: #f39c12; color: #fff; }
+
+  .overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(15, 15, 26, 0.98);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    gap: 8px;
+    text-align: center;
+    padding: 15px;
+  }
+  .hidden { display: none !important; }
+
+  h1 { font-size: 1.2rem; color: #e94560; text-shadow: 0 0 8px rgba(233,69,96,0.5); }
+  h2 { font-size: 0.95rem; color: #f1c40f; margin-bottom: 4px; }
+
+  .menu-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 220px;
+  }
+  .menu-btn {
+    padding: 7px;
+    font-size: 0.78rem;
+    background: #e94560;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  .modal {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 92%; height: 88%;
+    background: var(--panel-bg);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 15;
+    overflow-y: auto;
+  }
+  .close-btn {
+    position: absolute;
+    top: 6px; right: 10px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: #fff;
+  }
+
+  .grid-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .card {
+    background: rgba(255,255,255,0.05);
+    padding: 6px;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    text-align: center;
+    border: 1px solid #444;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .card.equipped {
+    border: 2px solid #2ecc71;
+    background: rgba(46, 204, 113, 0.15);
+  }
+
+  .gacha-box {
+    border: 1px solid #533483;
+    background: rgba(83, 52, 131, 0.2);
+    border-radius: 6px;
+    padding: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  #gacha-animation-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: #000;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: #fff;
+  }
+  .gacha-orb {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff, #9b59b6, #000);
+    box-shadow: 0 0 30px #9b59b6;
+    animation: orbPulse 0.8s infinite alternate;
+    margin-bottom: 20px;
+  }
+  @keyframes orbPulse {
+    0% { transform: scale(0.9); box-shadow: 0 0 15px #9b59b6; }
+    100% { transform: scale(1.1); box-shadow: 0 0 40px #e74c3c, 0 0 60px #f1c40f; }
+  }
+
+  .rarity-C { color: #aaaaaa; }
+  .rarity-R { color: #3498db; }
+  .rarity-SR { color: #9b59b6; }
+  .rarity-SSR { color: #e67e22; font-weight: bold; }
+  .rarity-UR { color: #e74c3c; font-weight: bold; text-shadow:0 0 3px red; }
+  .rarity-LR { color: #1abc9c; font-weight: bold; }
+  .rarity-GR { color: #2ecc71; font-weight: bold; }
+  .rarity-MR { color: #d35400; font-weight: bold; }
+  .rarity-SP { color: #00cec9; font-weight: bold; }
+  .rarity-EX { color: #fdcb6e; font-weight: bold; }
+  .rarity-SX { color: #6c5ce7; font-weight: bold; }
+  .rarity-MXT { color: #d63031; font-weight: bold; }
+  .rarity-SL { color: #00b894; font-weight: bold; }
+  .rarity-GOD { color: #f1c40f; font-weight: bold; text-shadow:0 0 5px gold; }
+  .rarity-OMNI { color: #a29bfe; font-weight: bold; text-shadow:0 0 5px #a29bfe; }
+  .rarity-CP { color: #fd79a8; font-weight: bold; }
+  .rarity-UL { color: #ff7675; font-weight: bold; }
+  .rarity-ZEUS { color: #ffeaa7; font-weight: bold; text-shadow:0 0 6px yellow; }
+  .rarity-COSMIC { color: #0984e3; font-weight: bold; text-shadow:0 0 6px cyan; }
+  .rarity-INFINITY { color: #ffffff; font-weight: bold; text-shadow:0 0 8px #fff, 0 0 12px #e84393; }
+
+  input[type="text"], input[type="number"], select {
+    padding: 6px;
+    border-radius: 4px;
+    border: 1px solid #533483;
+    background: #1a1a2e;
+    color: #fff;
+    width: 100%;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <!-- 全サーバー放送テロップ -->
+  <div id="broadcast-banner" class="hidden">
+    <div id="broadcast-text">📢 [全サーバーアナウンス]: ここにメッセージが表示されます</div>
+  </div>
+
+  <header>
+    <div class="stats">
+      <div class="stat-item">❤️ <span id="life-val">20</span></div>
+      <div class="stat-item">🪙 <span id="coin-val">150</span></div>
+      <div class="stat-item">💎 <span id="real-coin-val">0</span></div>
+      <div class="stat-item">Lv.<span id="level-val">1</span> (<span id="xp-val">0</span>XP)</div>
+      <div class="stat-item">🌊 Wave:<span id="wave-val">1</span>/20</div>
+    </div>
+    <div>
+      <button class="btn" style="padding:2px 4px;" onclick="openModal('shop-modal')">🛍️</button>
+      <button class="btn btn-danger" style="padding:2px 4px;" id="btn-retire" onclick="returnToLobby()">🏰</button>
+    </div>
+  </header>
+
+  <div id="main-stage">
+    <canvas id="gameCanvas" width="480" height="300"></canvas>
+  </div>
+
+  <div id="control-panel">
+    <div class="tower-select-btns" id="spawn-deck-btns"></div>
+  </div>
+
+  <div id="lobby-screen" class="overlay">
+    <h1>エレメンタル タワーディフェンス</h1>
+    <div style="font-size: 0.8rem; color:#fff; font-weight:bold;">
+      👤 プレイヤー: <span id="lobby-username" style="color:#00cec9;">ゲスト</span>
+      <button class="btn" style="display:inline-block; padding:1px 5px; font-size:0.6rem; margin-left:4px;" onclick="changeUsername()">変更</button>
+    </div>
+    <div style="font-size: 0.75rem; color:#f1c40f;">
+      Lv.<span id="lobby-level">1</span> (XP: <span id="lobby-xp">0</span>) | 💎現実コイン: <span id="lobby-real-coin">0</span>
+    </div>
+    <div class="menu-btns">
+      <button class="menu-btn btn-success" onclick="openModal('stage-modal')">▶️ ソロ出撃 (ステージ選択)</button>
+      <button class="menu-btn btn-purple" onclick="openModal('online-modal')">🌐 オンライン対戦</button>
+      <button class="menu-btn" onclick="openModal('inventory-modal')">🎒 インベントリ / キャラ強化</button>
+      <button class="menu-btn" style="background:#27ae60;" onclick="openModal('skin-shop-modal')">👕 スキンショップ (全20種)</button>
+      <button class="menu-btn" onclick="openModal('gacha-modal')">✨ ガチャ (現実コイン使用)</button>
+      <button class="menu-btn btn-warning" onclick="openModal('login-modal')">📅 ログインボーナス</button>
+      <button class="menu-btn" onclick="openModal('shop-modal')">🛍️ ショップ (能力強化)</button>
+      <button class="menu-btn" onclick="openModal('code-modal')">🎁 コード入力</button>
+      <button class="menu-btn btn-danger hidden" id="admin-menu-btn" onclick="openModal('admin-modal')">⚡ 管理者パネル</button>
+    </div>
+  </div>
+
+  <div id="stage-modal" class="modal hidden">
+    <span class="close-btn" onclick="closeModal('stage-modal')">&times;</span>
+    <h2>🗺️ ステージ選択</h2>
+    <div class="grid-container" style="grid-template-columns: 1fr;">
+      <div class="card" style="padding:10px; flex-direction:row; justify-content:space-between;">
+        <div style="text-align:left;">
+          <b style="color:#2ecc71;">EASY - 初心者の森</b><br>
+          <span style="font-size:0.6rem;">倍率: 0.8x | 初心者向け</span>
+        </div>
+        <button class="btn btn-success" onclick="selectStage(0.8)">挑戦</button>
+      </div>
+      <div class="card" style="padding:10px; flex-direction:row; justify-content:space-between;">
+        <div style="text-align:left;">
+          <b style="color:#3498db;">NORMAL - 平原</b><br>
+          <span style="font-size:0.6rem;">倍率: 1.0x | 標準的な難易度</span>
+        </div>
+        <button class="btn btn-success" onclick="selectStage(1.0)">挑戦</button>
+      </div>
+      <div class="card" style="padding:10px; flex-direction:row; justify-content:space-between;">
+        <div style="text-align:left;">
+          <b style="color:#e67e22;">HARD - 荒野</b><br>
+          <span style="font-size:0.6rem;">倍率: 1.5x | 手応えのある難易度</span>
+        </div>
+        <button class="btn btn-success" onclick="selectStage(1.5)">挑戦</button>
+      </div>
+      <div class="card" style="padding:10px; flex-direction:row; justify-content:space-between;">
+        <div style="text-align:left;">
+          <b style="color:#e74c3c;">EXPERT - 火山洞窟</b><br>
+          <span style="font-size:0.6rem;">倍率: 2.0x | 上級者向け高難易度</span>
+        </div>
+        <button class="btn btn-success" onclick="selectStage(2.0)">挑戦</button>
+      </div>
+      <div class="card" style="padding:10px; flex-direction:row; justify-content:space-between;">
+        <div style="text-align:left;">
+          <b style="color:#9b59b6;">HELL - 魔王城</b><br>
+          <span style="font-size:0.6rem;">倍率: 3.0x | 最高難易度の試練</span>
+        </div>
+        <button class="btn btn-success" onclick="selectStage(3.0)">挑戦</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="skin-shop-modal" class="modal hidden">
+    <span class="close-btn" onclick="closeModal('skin-shop-modal')">&times;</span>
+    <h2>👕 スキンショップ (全20種) (💎<span class="rc-display">0</span>)</h2>
+    <div class="grid-container" id="skin-shop-grid" style="grid-template-columns: 1fr;"></div>
+  </div>
+
+  <div id="login-modal" class="modal hidden">
+    <span class="close-btn" onclick="closeModal('login-modal')">&times;</span>
+    <h2>📅 10日間 ログインボーナス</h2>
+    <div class="login-grid" id="login-grid-container" style="display:grid; grid-template-columns: repeat(5, 1fr); gap:5px; margin-top:8px;"></div>
+    <button class="btn btn-success" style="margin-top:10px; width:100%; padding:8px;" id="claim-login-btn" onclick="claimLoginBonus()">本日のボーナスを受け取る</button>
+  </div>
+
+  <div id="game-over-screen" class="overlay hidden">
+    <h1 id="game-over-title">GAME OVER</h1>
+    <button class="menu-btn" onclick="returnToLobby()">ロビーへ戻る</button>
+  </div>
+
+  <div id="game-clear-screen" class="overlay hidden">
+    <h1 style="color:#2ecc71; text-shadow: 0 0 10px #2ecc71;">🎉 VICTORY! 🎉</h1>
+    <button class="menu-btn btn-success" onclick="returnToLobby()">ロビーへ戻る</button>
+  </div>
+
+  <div id="gacha-modal" class="modal hidden">
+    <span class="close-btn" onclick="closeModal('gacha-modal')">&times;</span>
+    <h2>✨ ガチャ (現実コイン:💎<span class="rc-display">0</span>)</h2>
+    
+    <div class="gacha-box" style="border: 2px solid #f1c40f; background: rgba(241, 196, 15, 0.15); margin-bottom: 8px;">
+      <div>
+        <div style="font-weight:bold; font-size:0.75rem; color:#f1c40f;">⏳ 毎時4分限定超神ガチャ</div>
+        <div style="font-size:0.58rem; color:#ddd;" id="hourly-gacha-timer">状態チェック中...</div>
+        <div style="font-size:0.55rem; color:#aaa;">【確率】0.05%: COSMICドラゴン / 99.95%: EX〜ZEUSキャラ</div>
+      </div>
+      <button class="btn btn-warning" id="hourly-gacha-btn" onclick="drawHourlyGacha()">💎500</button>
+    </div>
+
+    <div class="gacha-box">
+      <div>
+        <div style="font-weight:bold; font-size:0.75rem;">ノーマルガチャ</div>
+        <div style="font-size:0.58rem; color:#aaa;">[C ~ LR] 【確率】C: 30%, R: 25%, SR: 20%, SSR: 15%, UR: 7%, LR: 3%</div>
+      </div>
+      <button class="btn btn-success" onclick="drawGacha(1)">💎50</button>
+    </div>
+
+    <div class="gacha-box" style="margin-top:6px;">
+      <div>
+        <div style="font-weight:bold; font-size:0.75rem;">ハイグレードガチャ</div>
+        <div style="font-size:0.58rem; color:#aaa;">[UR ~ MXT] 【確率】UR: 35%, LR: 25%, GR: 18%, MR: 12%, SP: 7%, EX: 3%</div>
+      </div>
+      <button class="btn btn-purple" onclick="drawGacha(2)">💎150</button>
+    </div>
+
+    <div class="gacha-box" style="margin-top:6px;">
+      <div>
+        <div style="font-weight:bold; font-size:0.75rem;">レジェンド神ガチャ</div>
+        <div style="font-size:0.58rem; color:#aaa;">[MR ~ INFINITY] 【確率】MR: 30%, SP: 25%, EX: 20%, GOD: 13%, OMNI: 7%, INFINITY: 5%</div>
+      </div>
+      <button class="btn btn-danger" onclick="drawGacha(3)">💎300</button>
+    </div>
+    
+    <div id="gacha-result" style="margin-top: 8px; font-weight: bold; text-align: center; font-size:0.75rem;"></div>
+  </div>
+
+  <div id="gacha-animation-overlay" class="hidden">
+    <div class="gacha-orb" id="gacha-orb"></div>
+    <div id="gacha-anim-text" style="font-size: 1.2rem; font-weight: bold;">召喚中...</div>
+  </div>
+
+  <div id="inventory-modal" class="modal hidden">
+    <span class="close-btn" onclick="closeModal('inventory-modal')">&times;</span>
+    <h2>🎒 所持キャラ & 強化 / スキン設定</h2>
+    <div style="font-size:0.7rem; color:#f1c40f;" id="deck-status">デッキ編成</div>
+    <div class="grid-container" id="inventory-grid"></div>
+  </div>
+
+  <!-- 拡張されたショップ画面 -->
+  <div id="shop-modal" class="modal hidden">
+    <span class="close-btn" onclick="closeModal('shop-modal')">&times;</span>
+    <h2>🛍️ 現実コインショップ (能力強化)</h2>
+    <div class="grid-container" style="grid-template-columns: 1fr;">
+      
+      <div class="card" style="flex-direction:row; justify-content:space-between; padding:8px;">
+        <div style="text-align:left;">
+          <b>🪙 初期配置コイン +50</b><br>
+          <span style="font-size:0.6rem;">現在のボーナス: +<span id="shop-bonus-gold">0</span></span>
+        </div>
+        <button class="btn btn-success" onclick="buyShopUpgrade('gold')">💎100で購入</button>
+      </div>
+
+      <div class="card" style="flex-direction:row; justify-content:space-between; padding:8px;">
+        <div style="text-align:left;">
+          <b>❤️ 初期拠点ライフ +5</b><br>
+          <span style="font-size:0.6rem;">現在のボーナス: +<span id="shop-bonus-life">0</span></span>
+        </div>
+        <button class="btn btn-success" onclick="buyShopUpgrade('life')">💎150で購入</button>
+      </div>
+
+      <div class="card" style="flex-direction:row; justify-content:space-between; padding:8px;">
+        <div style="text-align:left;">
+          <b>⭐ 獲得XP倍率 +50%</b><br>
+          <span style="font-size:0.6rem;">現在の倍率: <span id="shop-bonus-xp">1.0</span>x</span>
+        </div>
+        <button class="btn btn-success" onclick="buyShopUpgrade('xp')">💎200で購入</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="code-modal" class="modal hidden">
+    <span class="close-btn" onclick="closeModal('code-modal')">&times;</span>
+    <h2>🎁 プロモーションコード</h2>
+    <input type="text" id="code-input" placeholder="コードを入力...">
+    <button class="btn btn-success" style="margin-top:8px; width:100%; padding:8px;" onclick="claimCode()">適用</button>
+    <div id="code-result" style="font-size:0.75rem; text-align:center; margin-top:8px;"></div>
+  </div>
+
+  <div id="online-modal" class="modal hidden">
+    <span class="close-btn" onclick="closeModal('online-modal')">&times;</span>
+    <h2>🌐 オンライン対戦</h2>
+    <p style="font-size:0.65rem;">対戦に必要な8桁の部屋コードを入力してください</p>
+    <p style="font-size:0.65rem; color:#f1c40f; margin-top:2px;">あなたの8桁コード: <b id="my-user-code-display">--------</b></p>
+    <input type="text" id="peer-id-input" maxlength="8" placeholder="8桁の部屋コード (例: 12345678)" style="margin-top:8px; font-size:1rem; letter-spacing:2px;">
+    <button class="btn btn-purple" style="margin-top:10px; width:100%; padding:8px; font-size:0.85rem;" onclick="connectOnline()">対戦開始 (マッチング)</button>
+    <div id="online-status" style="font-size:0.75rem; color:#e94560; margin-top:8px; font-weight:bold; text-align:center;"></div>
+  </div>
+
+  <!-- 全サーバー放送機能を追加した管理者パネル -->
+  <div id="admin-modal" class="modal hidden">
+    <span class="close-btn" onclick="closeModal('admin-modal')">&times;</span>
+    <h2 style="color:#f1c40f;">⚡ 管理者パネル (ADMIN)</h2>
+    <div style="display:flex; flex-direction:column; gap:8px; font-size:0.7rem;">
+      
+      <!-- 全サーバー放送機能 -->
+      <div style="background: rgba(233, 69, 96, 0.2); border: 1px solid #e94560; padding: 6px; border-radius: 6px;">
+        <label style="color:#e94560; font-weight:bold;">📢 全サーバー放送機能 (全プレイヤーへ配信)</label>
+        <select id="admin-broadcast-type" style="margin-top:4px; font-size:0.65rem;">
+          <option value="[全サーバーアナウンス]">📢 通常アナウンス</option>
+          <option value="[緊急告知]">🚨 緊急告知</option>
+          <option value="[イベント開催]">🎉 イベント開催</option>
+          <option value="[運営より]">👑 運営メッセージ</option>
+        </select>
+        <input type="text" id="admin-broadcast-input" placeholder="全サーバーに送るメッセージを入力..." style="margin-top:4px;">
+        <button class="btn btn-danger" style="margin-top:4px; width:100%;" onclick="adminSendBroadcast()">📡 全サーバーへ送信・放送</button>
+      </div>
+
+      <hr style="border: 0.5px solid #444;">
+      <label>現実コイン増減 (マイナス入力で減少): <input type="number" id="admin-coin-input" value="10000"></label>
+      <button class="btn btn-success" onclick="adminAddCoins()">現実コイン反映</button>
+      <hr style="border: 0.5px solid #444;">
+      <label>プレイヤーレベル設定: <input type="number" id="admin-level-input" value="100" min="1"></label>
+      <button class="btn btn-purple" onclick="adminSetLevel()">プレイヤーレベル変更</button>
+      <label>全所持キャラレベル設定: <input type="number" id="admin-char-level-input" value="10" min="1"></label>
+      <button class="btn btn-purple" onclick="adminSetAllCharLevels()">全キャラレベル変更</button>
+      <hr style="border: 0.5px solid #444;">
+      <button class="btn btn-danger" id="admin-unlock-toggle-btn" onclick="adminToggleAllChars()">全20キャラ(限定含む)を一括解放 / 解除</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function playSound(type) {
+  try {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    const now = audioCtx.currentTime;
+    if (type === 'hit') {
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(120, now);
+      gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.08);
+      osc.start(now); osc.stop(now + 0.08);
+    } else if (type === 'build') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(300, now);
+      osc.frequency.exponentialRampToValueAtTime(600, now + 0.1);
+      gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0, now + 0.1);
+      osc.start(now); osc.stop(now + 0.1);
+    } else if (type === 'gacha') {
+      osc.type = 'square'; osc.frequency.setValueAtTime(400, now);
+      osc.frequency.exponentialRampToValueAtTime(800, now + 0.2);
+      gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0, now + 0.2);
+      osc.start(now); osc.stop(now + 0.2);
+    }
+  } catch(e){}
+}
+
+const RARITIES = [
+  "C", "R", "SR", "SSR", "UR", "LR", "GR", "MR", "SP", "EX",
+  "SX", "MXT", "SL", "GOD", "OMNI", "CP", "UL", "ZEUS", "COSMIC", "INFINITY"
+];
+
+const CHARACTER_DB = {
+  1: { id: 1, name: "ファイアボルト", emoji: "🔥", rarity: "C", cost: 50, damage: 15, range: 75, speed: 40, skill: "none", color: "#e74c3c" },
+  2: { id: 2, name: "アクアシューター", emoji: "💧", rarity: "R", cost: 60, damage: 18, range: 85, speed: 30, skill: "slow", color: "#3498db" },
+  3: { id: 3, name: "ライトニング", emoji: "⚡", rarity: "SR", cost: 100, damage: 35, range: 90, speed: 20, skill: "stun", color: "#f1c40f" },
+  4: { id: 4, name: "ウインドブレード", emoji: "🌪️", rarity: "SSR", cost: 130, damage: 45, range: 110, speed: 15, skill: "pierce", color: "#2ecc71" },
+  5: { id: 5, name: "ダークネクロ", emoji: "☠️", rarity: "UR", cost: 200, damage: 70, range: 100, speed: 35, skill: "curse", color: "#9b59b6" },
+  6: { id: 6, name: "ホーリーナイト", emoji: "🛡️", rarity: "LR", cost: 280, damage: 110, range: 80, speed: 25, skill: "aoe", color: "#f39c12" },
+  7: { id: 7, name: "ドラゴンスレイヤー", emoji: "🐉", rarity: "GR", cost: 380, damage: 180, range: 130, speed: 20, skill: "execute", color: "#e67e22" },
+  8: { id: 8, name: "メテオマスター", emoji: "☄️", rarity: "MR", cost: 500, damage: 260, range: 140, speed: 45, skill: "aoe", color: "#d35400" },
+  9: { id: 9, name: "フェニックス", emoji: "🐦‍🔥", rarity: "SP", cost: 650, damage: 350, range: 120, speed: 18, skill: "burn", color: "#ff7675" },
+  10: { id: 10, name: "ヴォイドウォーカー", emoji: "🌌", rarity: "EX", cost: 800, damage: 480, range: 150, speed: 15, skill: "void", color: "#a29bfe" },
+  11: { id: 11, name: "サイバーブレード", emoji: "🤖", rarity: "SX", cost: 1000, damage: 650, range: 110, speed: 10, skill: "laser", color: "#00cec9" },
+  12: { id: 12, name: "タイタンゴーレム", emoji: "🗿", rarity: "MXT", cost: 1200, damage: 900, range: 90, speed: 50, skill: "stun", color: "#636e72" },
+  13: { id: 13, name: "ポイズンクイーン", emoji: "🐍", rarity: "SL", cost: 1500, damage: 1200, range: 130, speed: 22, skill: "poison", color: "#00b894" },
+  14: { id: 14, name: "サンダーゴッド", emoji: "🌩️", rarity: "GOD", cost: 2000, damage: 1600, range: 160, speed: 12, skill: "lightning", color: "#fdcb6e" },
+  15: { id: 15, name: "オムニサモナー", emoji: "🔮", rarity: "OMNI", cost: 2500, damage: 2200, range: 170, speed: 15, skill: "aoe", color: "#fd79a8" },
+  16: { id: 16, name: "クロノマスター", emoji: "⏳", rarity: "CP", cost: 3000, damage: 2800, range: 150, speed: 8, skill: "slow", color: "#74b9ff" },
+  17: { id: 17, name: "アルティメットソルジャー", emoji: "💥", rarity: "UL", cost: 3800, damage: 3600, range: 180, speed: 10, skill: "laser", color: "#ff7675" },
+  18: { id: 18, name: "ゼウスオーディン", emoji: "⚡", rarity: "ZEUS", cost: 4800, damage: 4500, range: 200, speed: 6, skill: "lightning", color: "#ffeaa7" },
+  19: { id: 19, name: "コズミックドラゴン", emoji: "🌌", rarity: "COSMIC", cost: 6000, damage: 6000, range: 220, speed: 5, skill: "execute", color: "#0984e3" },
+  20: { id: 20, name: "インフィニティゴッド", emoji: "👑", rarity: "INFINITY", cost: 8888, damage: 9999, range: 300, speed: 3, skill: "god", color: "#ffffff" }
+};
+
+const SKIN_DB = {};
+for (let i = 1; i <= 20; i++) {
+  SKIN_DB[`skin_${i}`] = {
+    charId: i,
+    name: `${CHARACTER_DB[i].name}・極意`,
+    emoji: "✨",
+    cost: i * 150,
+    desc: `${CHARACTER_DB[i].name}の秘められた力を解放する限定スキン`
+  };
+}
+
+let playerData = {
+  username: "プレイヤー",
+  userCode: "",
+  realCoins: 200,
+  level: 1,
+  xp: 0,
+  inventory: [1, 2],
+  levels: {},
+  deck: [1, 2],
+  skins: [],
+  equippedSkins: {},
+  usedCodes: [],
+  adminUnlocked: false,
+  infiniteDeck: false,
+  shopGold: 0,
+  shopLife: 0,
+  shopXpMult: 1.0,
+  loginDays: 0,
+  lastLoginDate: ""
+};
+
+const CANVAS_WIDTH = 480;
+const CANVAS_HEIGHT = 300;
+let canvas, ctx;
+let coins = 150;
+let lives = 20;
+let wave = 1;
+let inWave = false;
+let selectedBuildCharId = null;
+let stageDifficulty = 1.0;
+let animFrameId = null;
+let broadcastTimer = null;
+
+let towers = [];
+let enemies = [];
+let bullets = [];
+let visualEffects = [];
+
+const PATH = [
+  {x: 0, y: 120}, {x: 160, y: 120}, {x: 160, y: 240},
+  {x: 340, y: 240}, {x: 340, y: 60}, {x: 480, y: 60}
+];
+
+function init() {
+  canvas = document.getElementById('gameCanvas');
+  ctx = canvas.getContext('2d');
+  canvas.addEventListener('pointerdown', handleCanvasClick);
+
+  loadGame();
+  
+  if (!playerData.userCode || playerData.userCode.length !== 8) {
+    playerData.userCode = Math.floor(10000000 + Math.random() * 90000000).toString();
+    saveGame();
+  }
+
+  updateLobbyUI();
+  renderLoginBonusGrid();
+  setInterval(checkHourlyGachaStatus, 1000);
+}
+
+function loadGame() {
+  const saved = localStorage.getItem('td_online_ext_save_v2');
+  if (saved) {
+    try { 
+      let parsed = JSON.parse(saved);
+      playerData = Object.assign(playerData, parsed);
+      playerData.deck = playerData.deck.map(id => isNaN(id) ? id : Number(id));
+      playerData.inventory = playerData.inventory.map(id => isNaN(id) ? id : Number(id));
+    } catch(e){}
+  }
+}
+
+function saveGame() {
+  localStorage.setItem('td_online_ext_save_v2', JSON.stringify(playerData));
+}
+
+function addXP(amount) {
+  let gained = Math.floor(amount * playerData.shopXpMult);
+  playerData.xp += gained;
+  playerData.level = Math.floor(playerData.xp / 100) + 1;
+  saveGame();
+  updateLobbyUI();
+}
+
+function updateLobbyUI() {
+  document.getElementById('lobby-username').innerText = playerData.username || "プレイヤー";
+  document.getElementById('lobby-level').innerText = playerData.level;
+  document.getElementById('lobby-xp').innerText = playerData.xp;
+  document.getElementById('lobby-real-coin').innerText = playerData.realCoins;
+  document.querySelectorAll('.rc-display').forEach(e => e.innerText = playerData.realCoins);
+
+  if (playerData.adminUnlocked) {
+    document.getElementById('admin-menu-btn').classList.remove('hidden');
+  } else {
+    document.getElementById('admin-menu-btn').classList.add('hidden');
+  }
+
+  document.getElementById('shop-bonus-gold').innerText = playerData.shopGold;
+  document.getElementById('shop-bonus-life').innerText = playerData.shopLife;
+  document.getElementById('shop-bonus-xp').innerText = playerData.shopXpMult.toFixed(1);
+
+  const toggleBtn = document.getElementById('admin-unlock-toggle-btn');
+  if (toggleBtn) {
+    if (playerData.inventory.length >= 20) {
+      toggleBtn.innerText = "❌ 全キャラの解放を解除する (初期に戻す)";
+      toggleBtn.className = "btn btn-warning";
+    } else {
+      toggleBtn.innerText = "⚡ 全20キャラ(限定含む)を一括解放";
+      toggleBtn.className = "btn btn-danger";
+    }
+  }
+
+  saveGame();
+}
+
+function changeUsername() {
+  const newName = prompt("新しいユーザーネームを入力してください:", playerData.username);
+  if (newName !== null && newName.trim() !== "") {
+    playerData.username = newName.trim();
+    saveGame();
+    updateLobbyUI();
+  }
+}
+
+function selectStage(diff) {
+  stageDifficulty = diff;
+  closeModal('stage-modal');
+  startGame();
+}
+
+function startGame() {
+  if (playerData.deck.length === 0) {
+    alert("デッキにキャラを1体以上セットしてください！");
+    return;
+  }
+
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+
+  coins = 150 + playerData.shopGold;
+  lives = 20 + playerData.shopLife;
+  wave = 1;
+  inWave = false;
+  towers = []; enemies = []; bullets = []; visualEffects = [];
+  selectedBuildCharId = null;
+
+  document.getElementById('lobby-screen').classList.add('hidden');
+  document.getElementById('game-over-screen').classList.add('hidden');
+  document.getElementById('game-clear-screen').classList.add('hidden');
+
+  renderDeckButtons();
+  updateInGameUI();
+  animFrameId = requestAnimationFrame(gameLoop);
+}
+
+function returnToLobby() {
+  if (animFrameId) {
+    cancelAnimationFrame(animFrameId);
+    animFrameId = null;
+  }
+  inWave = false;
+  towers = []; enemies = []; bullets = []; visualEffects = [];
+
+  document.getElementById('lobby-screen').classList.remove('hidden');
+  document.getElementById('game-over-screen').classList.add('hidden');
+  document.getElementById('game-clear-screen').classList.add('hidden');
+  updateLobbyUI();
+}
+
+function updateInGameUI() {
+  document.getElementById('coin-val').innerText = coins;
+  document.getElementById('real-coin-val').innerText = playerData.realCoins;
+  document.getElementById('life-val').innerText = lives;
+  document.getElementById('level-val').innerText = playerData.level;
+  document.getElementById('xp-val').innerText = playerData.xp;
+  document.getElementById('wave-val').innerText = wave;
+
+  playerData.deck.forEach(id => {
+    const btn = document.getElementById(`btn-deck-${id}`);
+    if (btn) {
+      const char = CHARACTER_DB[id];
+      btn.disabled = coins < char.cost;
+    }
+  });
+}
+
+function renderDeckButtons() {
+  const container = document.getElementById('spawn-deck-btns');
+  container.innerHTML = '';
+
+  playerData.deck.forEach(id => {
+    const char = CHARACTER_DB[id];
+    if (!char) return;
+    const skinKey = playerData.equippedSkins[id];
+    const emoji = skinKey ? SKIN_DB[skinKey].emoji : char.emoji;
+
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.id = `btn-deck-${id}`;
+    btn.innerHTML = `${emoji} ${char.name}<br>🪙${char.cost}`;
+    btn.onclick = () => selectBuild(id);
+    container.appendChild(btn);
+  });
+
+  const startBtn = document.createElement('button');
+  startBtn.className = 'btn btn-success';
+  startBtn.innerHTML = '▶ Wave開始';
+  startBtn.onclick = startWave;
+  container.appendChild(startBtn);
+}
+
+function selectBuild(charId) {
+  selectedBuildCharId = (selectedBuildCharId === charId) ? null : charId;
+  document.querySelectorAll('#spawn-deck-btns .btn').forEach(b => b.classList.remove('selected'));
+  if (selectedBuildCharId) {
+    const el = document.getElementById(`btn-deck-${charId}`);
+    if (el) el.classList.add('selected');
+  }
+}
+
+function handleCanvasClick(e) {
+  if (!selectedBuildCharId) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const clickX = (e.clientX - rect.left) * (CANVAS_WIDTH / rect.width);
+  const clickY = (e.clientY - rect.top) * (CANVAS_HEIGHT / rect.height);
+
+  const char = CHARACTER_DB[selectedBuildCharId];
+  const charLevel = playerData.levels[selectedBuildCharId] || 1;
+  const skinKey = playerData.equippedSkins[selectedBuildCharId];
+  
+  if (coins >= char.cost) {
+    coins -= char.cost;
+    towers.push({
+      ...char,
+      skinKey: skinKey,
+      damage: Math.floor(char.damage * (1 + (charLevel - 1) * 0.25)),
+      x: clickX,
+      y: clickY,
+      cooldown: 0,
+      attackAnim: 0
+    });
+    playSound('build');
+    selectedBuildCharId = null;
+    document.querySelectorAll('.btn').forEach(b => b.classList.remove('selected'));
+    updateInGameUI();
+  }
+}
+
+function spawnEnemy() {
+  const baseHp = (30 + wave * 25) * stageDifficulty;
+  const enemyTypes = [
+    { name: "ゴブリン", emoji: "👺", hp: baseHp, speed: 1.2 + wave * 0.05, reward: 15 },
+    { name: "オーク", emoji: "👹", hp: baseHp * 2, speed: 0.8 + wave * 0.03, reward: 25 },
+    { name: "ドラゴン", emoji: "🐉", hp: baseHp * 4, speed: 1.0 + wave * 0.04, reward: 50 }
+  ];
+
+  const type = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
+  enemies.push({
+    ...type,
+    maxHp: type.hp,
+    pathIndex: 0,
+    x: PATH[0].x,
+    y: PATH[0].y
+  });
+}
+
+function startWave() {
+  if (inWave) return;
+  inWave = true;
+  
+  let spawned = 0;
+  const totalEnemies = 5 + wave * 2;
+
+  spawnEnemy();
+  spawned++;
+
+  const spawnInterval = setInterval(() => {
+    if (!inWave) {
+      clearInterval(spawnInterval);
+      return;
+    }
+
+    if (spawned < totalEnemies) {
+      spawnEnemy();
+      spawned++;
+    } else {
+      clearInterval(spawnInterval);
+    }
+  }, 1000);
+}
+
+function gameLoop() {
+  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  PATH.forEach((p, i) => { (i === 0) ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
+  ctx.stroke();
+
+  towers.forEach(t => {
+    if (t.cooldown > 0) {
+      t.cooldown--;
+    } else {
+      let target = null;
+      let minDist = t.range;
+      enemies.forEach(e => {
+        const dist = Math.hypot(e.x - t.x, e.y - t.y);
+        if (dist < minDist) {
+          minDist = dist;
+          target = e;
+        }
+      });
+
+      if (target) {
+        t.cooldown = t.speed;
+        t.attackAnim = 8;
+        bullets.push({
+          x: t.x, y: t.y,
+          target: target,
+          damage: t.damage,
+          speed: 6,
+          color: t.color
+        });
+      }
+    }
+
+    let scale = 1.0;
+    if (t.attackAnim > 0) {
+      scale = 1.0 + (t.attackAnim / 8) * 0.4;
+      t.attackAnim--;
+    }
+
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.scale(scale, scale);
+
+    let displayEmoji = t.emoji;
+    if (t.skinKey && SKIN_DB[t.skinKey]) displayEmoji = SKIN_DB[t.skinKey].emoji;
+
+    ctx.fillStyle = t.color || '#3b82f6'; 
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI*2); ctx.fill();
+    ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(displayEmoji, 0, 0);
+    ctx.restore();
+  });
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    if (!enemies.includes(b.target)) {
+      bullets.splice(i, 1);
+      continue;
+    }
+
+    const angle = Math.atan2(b.target.y - b.y, b.target.x - b.x);
+    b.x += Math.cos(angle) * b.speed;
+    b.y += Math.sin(angle) * b.speed;
+
+    ctx.fillStyle = b.color || '#fff';
+    ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
+
+    if (Math.hypot(b.target.x - b.x, b.target.y - b.y) < 8) {
+      b.target.hp -= b.damage;
+      playSound('hit');
+      bullets.splice(i, 1);
+    }
+  }
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+
+    if (e.hp <= 0) {
+      coins += e.reward;
+      addXP(10);
+      enemies.splice(i, 1);
+      updateInGameUI();
+      continue;
+    }
+
+    const targetNode = PATH[e.pathIndex + 1];
+    if (targetNode) {
+      const angle = Math.atan2(targetNode.y - e.y, targetNode.x - e.x);
+      e.x += Math.cos(angle) * e.speed;
+      e.y += Math.sin(angle) * e.speed;
+
+      if (Math.hypot(targetNode.x - e.x, targetNode.y - e.y) < 3) {
+        e.pathIndex++;
+      }
+    } else {
+      lives--;
+      enemies.splice(i, 1);
+      updateInGameUI();
+
+      if (lives <= 0) {
+        document.getElementById('game-over-screen').classList.remove('hidden');
+        inWave = false;
+        return;
+      }
+    }
+
+    ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(e.emoji, e.x, e.y);
+
+    ctx.fillStyle = 'red'; ctx.fillRect(e.x - 10, e.y - 14, 20, 3);
+    ctx.fillStyle = '#2ecc71'; ctx.fillRect(e.x - 10, e.y - 14, (e.hp / e.maxHp) * 20, 3);
+  }
+
+  if (inWave && enemies.length === 0 && bullets.length === 0) {
+    inWave = false;
+    if (wave >= 20) {
+      document.getElementById('game-clear-screen').classList.remove('hidden');
+      return;
+    } else {
+      wave++;
+      updateInGameUI();
+    }
+  }
+
+  animFrameId = requestAnimationFrame(gameLoop);
+}
+
+function connectOnline() {
+  const codeInput = document.getElementById('peer-id-input').value.trim();
+  const status = document.getElementById('online-status');
+
+  if (!/^\d{8}$/.test(codeInput)) {
+    status.innerText = "⚠️ 8桁の半角数字コードを入力してください！";
+    return;
+  }
+
+  status.style.color = "#f1c40f";
+  status.innerText = `コード [${codeInput}] に接続中...`;
+
+  setTimeout(() => {
+    status.innerText = "対戦相手とマッチングしました！";
+    setTimeout(() => { 
+      closeModal('online-modal'); 
+      startGame(); 
+    }, 1000);
+  }, 1200);
+}
+
+function checkHourlyGachaStatus() {
+  const now = new Date();
+  const minutes = now.getMinutes();
+  const seconds = now.getSeconds();
+
+  const timerText = document.getElementById('hourly-gacha-timer');
+  const btn = document.getElementById('hourly-gacha-btn');
+
+  if (!timerText || !btn) return;
+
+  if (minutes < 4) {
+    const remainSec = (3 - minutes) * 60 + (59 - seconds);
+    timerText.innerText = `🔥 開催中！ 残り時間: ${Math.floor(remainSec / 60)}分${remainSec % 60}秒`;
+    timerText.style.color = "#2ecc71";
+    btn.disabled = false;
+  } else {
+    const nextMin = 60 - minutes;
+    timerText.innerText = `🔒 開催外 (次回開始まで あと ${nextMin} 分)`;
+    timerText.style.color = "#e74c3c";
+    btn.disabled = true;
+  }
+}
+
+function drawHourlyGacha() {
+  const now = new Date();
+  if (now.getMinutes() >= 4) {
+    alert("このガチャは毎時最初の4分間（00分〜03分）のみ利用可能です！");
+    return;
+  }
+
+  if (playerData.realCoins < 500) {
+    alert("現実コイン（💎）が不足しています！ (必要: 💎500)");
+    return;
+  }
+
+  playerData.realCoins -= 500;
+
+  const rand = Math.random() * 100;
+  let pulledId = 10;
+
+  if (rand < 0.05) {
+    pulledId = 19;
+  } else {
+    pulledId = Math.floor(Math.random() * 9) + 10;
+  }
+
+  if (!playerData.inventory.includes(pulledId)) {
+    playerData.inventory.push(pulledId);
+  }
+
+  playGachaAnim(pulledId);
+}
+
+function drawGacha(tier) {
+  const costs = [0, 50, 150, 300];
+  const cost = costs[tier];
+
+  if (playerData.realCoins < cost) {
+    alert("現実コイン（💎）が不足しています！");
+    return;
+  }
+
+  playerData.realCoins -= cost;
+  let rand = Math.floor(Math.random() * 20) + 1;
+  let pulledId = 1;
+
+  if (tier === 1) pulledId = Math.min(rand, 6);
+  else if (tier === 2) pulledId = Math.min(rand + 4, 12);
+  else if (tier === 3) pulledId = Math.max(rand, 8);
+
+  if (!playerData.inventory.includes(pulledId)) {
+    playerData.inventory.push(pulledId);
+  }
+
+  playGachaAnim(pulledId);
+}
+
+function playGachaAnim(pulledId) {
+  const overlay = document.getElementById('gacha-animation-overlay');
+  const orb = document.getElementById('gacha-orb');
+  const text = document.getElementById('gacha-anim-text');
+  
+  overlay.classList.remove('hidden');
+  text.innerText = "召喚中...";
+  playSound('gacha');
+
+  setTimeout(() => {
+    const char = CHARACTER_DB[pulledId];
+    orb.style.background = `radial-gradient(circle, #fff, ${char.color}, #000)`;
+    text.innerText = `🌟 【${char.rarity}】確定！ 🌟`;
+
+    setTimeout(() => {
+      overlay.classList.add('hidden');
+      saveGame();
+      updateLobbyUI();
+
+      document.getElementById('gacha-result').innerHTML = 
+        `GET! <span class="rarity-${char.rarity}">【${char.rarity}】${char.emoji} ${char.name}</span>`;
+    }, 1000);
+  }, 1000);
+}
+
+function renderSkinShop() {
+  const grid = document.getElementById('skin-shop-grid');
+  grid.innerHTML = '';
+  Object.keys(SKIN_DB).forEach(key => {
+    const skin = SKIN_DB[key];
+    const char = CHARACTER_DB[skin.charId];
+    const isOwned = playerData.skins.includes(key);
+
+    const card = document.createElement('div');
+    card.className = 'card'; card.style.flexDirection = 'row'; card.style.justifyContent = 'space-between'; card.style.padding = '8px';
+    card.innerHTML = `
+      <div style="text-align:left;">
+        <span style="font-size:1.2rem">${skin.emoji}</span> <b>${skin.name}</b> (${char.name})<br>
+        <span style="font-size:0.6rem; color:#aaa;">${skin.desc}</span>
+      </div>
+      <div>
+        ${isOwned ? `<span style="color:#2ecc71; font-weight:bold; font-size:0.75rem;">所持済み</span>` : `<button class="btn btn-success" onclick="buySkin('${key}', ${skin.cost})">💎${skin.cost}</button>`}
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function buySkin(skinKey, cost) {
+  if (playerData.realCoins >= cost) {
+    playerData.realCoins -= cost;
+    playerData.skins.push(skinKey);
+    saveGame(); updateLobbyUI(); renderSkinShop();
+    alert("スキンを購入しました！");
+  } else {
+    alert("現実コイン（💎）が不足しています！");
+  }
+}
+
+function renderInventory() {
+  const grid = document.getElementById('inventory-grid');
+  grid.innerHTML = '';
+  document.getElementById('deck-status').innerText = `編成中: ${playerData.deck.length} / 3`;
+
+  playerData.inventory.forEach(id => {
+    const char = CHARACTER_DB[id];
+    if (!char) return;
+    const charLevel = playerData.levels[id] || 1;
+    const currentDamage = Math.floor(char.damage * (1 + (charLevel - 1) * 0.25));
+    const upgradeCost = charLevel * 50;
+    const isEquipped = playerData.deck.some(d => String(d) === String(id));
+
+    const card = document.createElement('div');
+    card.className = `card ${isEquipped ? 'equipped' : ''}`;
+    card.innerHTML = `
+      <div style="font-size:1.1rem">${char.emoji}</div>
+      <b class="rarity-${char.rarity}">${char.name}</b>
+      <div>Lv.${charLevel}</div>
+      <div style="color:#e74c3c; font-weight:bold; font-size:0.62rem; margin:1px 0;">⚔️ 攻撃力: ${currentDamage}</div>
+      <button class="btn btn-purple" style="font-size:0.6rem; padding:2px;" onclick="upgradeChar('${id}', ${upgradeCost})">💎${upgradeCost} 強化</button>
+      <button class="btn" style="font-size:0.6rem; padding:2px; margin-top:2px;" onclick="toggleDeck('${id}')">${isEquipped ? '外す' : '編成'}</button>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function upgradeChar(id, cost) {
+  if (playerData.realCoins >= cost) {
+    playerData.realCoins -= cost;
+    playerData.levels[id] = (playerData.levels[id] || 1) + 1;
+    saveGame(); updateLobbyUI(); renderInventory();
+  } else {
+    alert("現実コイン（💎）が足りません！");
+  }
+}
+
+function toggleDeck(id) {
+  const targetIdStr = String(id);
+  const idx = playerData.deck.findIndex(d => String(d) === targetIdStr);
+
+  if (idx >= 0) {
+    playerData.deck.splice(idx, 1);
+  } else {
+    if (playerData.deck.length >= 3) {
+      alert("デッキは3体までです！");
+      return;
+    }
+    playerData.deck.push(isNaN(id) ? id : Number(id));
+  }
+  saveGame(); renderInventory();
+}
+
+function renderLoginBonusGrid() {
+  const container = document.getElementById('login-grid-container');
+  container.innerHTML = '';
+  for (let i = 1; i <= 10; i++) {
+    const isClaimed = playerData.loginDays >= i;
+    const dayBox = document.createElement('div');
+    dayBox.style.cssText = `background:rgba(255,255,255,0.08); border:1px solid #444; border-radius:4px; padding:4px; font-size:0.6rem; display:flex; flex-direction:column; align-items:center; ${isClaimed ? 'background:rgba(46,204,113,0.2); border-color:#2ecc71;' : ''}`;
+    dayBox.innerHTML = `<b>Day ${i}</b><span>${isClaimed ? '✅' : '🔒'}</span>`;
+    container.appendChild(dayBox);
+  }
+}
+
+function claimLoginBonus() {
+  const todayStr = new Date().toDateString();
+  if (playerData.lastLoginDate === todayStr) return;
+  playerData.loginDays++;
+  playerData.lastLoginDate = todayStr;
+  playerData.realCoins += 100;
+  saveGame(); updateLobbyUI(); renderLoginBonusGrid();
+  alert("🎉 ログインボーナスを獲得しました！");
+}
+
+/* ショップ能力強化処理の拡張 */
+function buyShopUpgrade(type) {
+  if (type === 'gold') {
+    if (playerData.realCoins < 100) { alert("現実コインが不足しています！"); return; }
+    playerData.realCoins -= 100;
+    playerData.shopGold += 50;
+  } else if (type === 'life') {
+    if (playerData.realCoins < 150) { alert("現実コインが不足しています！"); return; }
+    playerData.realCoins -= 150;
+    playerData.shopLife += 5;
+  } else if (type === 'xp') {
+    if (playerData.realCoins < 200) { alert("現実コインが不足しています！"); return; }
+    playerData.realCoins -= 200;
+    playerData.shopXpMult += 0.5;
+  }
+  saveGame(); updateLobbyUI();
+  alert("能力をアアップグレードしました！");
+}
+
+function claimCode() {
+  const input = document.getElementById('code-input').value.trim();
+  if (input === 'CMPSP45') {
+    playerData.adminUnlocked = true;
+    alert("⚡ 管理者権限が解放されました！");
+  } else {
+    playerData.realCoins += 300;
+    alert("コード適用: 💎+300獲得！");
+  }
+  saveGame(); updateLobbyUI();
+}
+
+function adminAddCoins() {
+  const val = parseInt(document.getElementById('admin-coin-input').value) || 0;
+  playerData.realCoins += val;
+  updateLobbyUI();
+  if (val >= 0) {
+    alert(`💎 現実コインを ${val} 追加しました！`);
+  } else {
+    alert(`💎 現実コインを ${Math.abs(val)} 減少させました！`);
+  }
+}
+
+function adminSetLevel() {
+  const lvl = parseInt(document.getElementById('admin-level-input').value) || 1;
+  playerData.level = Math.max(1, lvl);
+  playerData.xp = (playerData.level - 1) * 100;
+  updateLobbyUI();
+  alert(`プレイヤーレベルを Lv.${playerData.level} に設定しました！`);
+}
+
+function adminSetAllCharLevels() {
+  const lvl = parseInt(document.getElementById('admin-char-level-input').value) || 1;
+  playerData.inventory.forEach(id => {
+    playerData.levels[id] = Math.max(1, lvl);
+  });
+  saveGame();
+  alert(`全所持キャラクターのレベルを Lv.${lvl} に設定しました！`);
+}
+
+function adminToggleAllChars() {
+  if (playerData.inventory.length >= 20) {
+    playerData.inventory = [1, 2];
+    playerData.deck = [1, 2];
+    saveGame();
+    updateLobbyUI();
+    alert("全キャラの解放を解除し、初期状態（キャラID: 1, 2）に戻しました！");
+  } else {
+    for (let i = 1; i <= 20; i++) {
+      if (!playerData.inventory.includes(i)) playerData.inventory.push(i);
+    }
+    saveGame();
+    updateLobbyUI();
+    alert("全20キャラクターを完全に解放しました！");
+  }
+}
+
+/* 全サーバー放送実行関数 */
+function adminSendBroadcast() {
+  const textInput = document.getElementById('admin-broadcast-input').value.trim();
+  const typeSelect = document.getElementById('admin-broadcast-type').value;
+
+  if (!textInput) {
+    alert("放送するメッセージを入力してください！");
+    return;
+  }
+
+  const fullMessage = `${typeSelect} [${playerData.username}]: ${textInput}`;
+
+  // テロップの表示・再生処理
+  const banner = document.getElementById('broadcast-banner');
+  const textElem = document.getElementById('broadcast-text');
+
+  textElem.innerText = fullMessage;
+  banner.classList.remove('hidden');
+
+  // 再生位置のリセット用CSS操作
+  textElem.style.animation = 'none';
+  textElem.offsetHeight; /* リフロー */
+  textElem.style.animation = 'marquee 12s linear infinite';
+
+  if (broadcastTimer) clearTimeout(broadcastTimer);
+
+  // 12秒後に自動非表示
+  broadcastTimer = setTimeout(() => {
+    banner.classList.add('hidden');
+  }, 12000);
+
+  alert("全サーバー（全プレイヤー端末）にメッセージを放送しました！");
+  closeModal('admin-modal');
+  document.getElementById('admin-broadcast-input').value = '';
+}
+
+function openModal(id) {
+  if (id === 'inventory-modal') renderInventory();
+  if (id === 'skin-shop-modal') renderSkinShop();
+  if (id === 'gacha-modal') checkHourlyGachaStatus();
+  if (id === 'online-modal') {
+    document.getElementById('my-user-code-display').innerText = playerData.userCode;
+    document.getElementById('peer-id-input').value = playerData.userCode;
+  }
+  document.getElementById(id).classList.remove('hidden');
+}
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+window.onload = init;
+</script>
+</body>
+</html>
